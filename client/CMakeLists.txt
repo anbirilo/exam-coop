@@ -1,10 +1,14 @@
-# exam_client — GUI-клиент (QApplication + Qt Widgets)
-add_executable(exam_client
+# exam_client — GUI-клиент (QApplication + Qt Widgets, без консольного окна)
+add_executable(exam_client WIN32
     main.cpp
     protocol.h
     protocol.cpp
     networkclient.h
     networkclient.cpp
+    gameview.h
+    gameview.cpp
+    mainwindow.h
+    mainwindow.cpp
 )
 
 target_link_libraries(exam_client PRIVATE
