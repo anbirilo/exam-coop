@@ -1,5 +1,7 @@
 #include <QtTest>
 
+#include <QDir>
+
 #include "level.h"
 
 // Тесты загрузки и валидации уровней (Промпт 6, п.1)
@@ -81,7 +83,7 @@ void tst_level::tileAtOutsideIsWall()
 void tst_level::allLevelFilesAreValid()
 {
     // Все уровни сессии лежат рядом с бинарниками (build/bin/levels)
-    const QString dir = QCoreApplication::applicationDirPath() + QStringLiteral("/levels");
+    const QString dir = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("levels"));
     for (int i = 1; i <= 3; ++i) {
         Level level;
         QString error;

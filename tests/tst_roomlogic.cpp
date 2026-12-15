@@ -1,5 +1,6 @@
 #include <QtTest>
 
+#include <QDir>
 #include <QJsonDocument>
 #include <QSignalSpy>
 
@@ -65,7 +66,7 @@ private:
 
     static QString levelsDir()
     {
-        return QCoreApplication::applicationDirPath() + QStringLiteral("/levels");
+        return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("levels"));
     }
 };
 

@@ -1,6 +1,7 @@
 #include "gameserver.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonParseError>
@@ -35,8 +36,9 @@ GameServer::GameServer(QObject* parent)
 
 bool GameServer::start(quint16 port)
 {
-    // Уровни лежат рядом с exe
-    m_room->setLevelsDir(QCoreApplication::applicationDirPath() + QStringLiteral("/levels"));
+    // Уровни лежат рядом с exe (путь собирается QDir'ом — кроссплатформенно)
+    m_room->setLevelsDir(
+        QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("levels")));
 
     if (!m_server->listen(QHostAddress::Any, port)) {
         serverlog::write(QStringLiteral("listen failed on port %1: %2")

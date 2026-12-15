@@ -1,5 +1,7 @@
 #include <QtTest>
 
+#include <QDir>
+
 #include "level.h"
 #include "physics.h"
 
@@ -17,8 +19,8 @@ void tst_walkthrough::level1CompletedByScriptedInput()
 {
     Level level;
     QString error;
-    const QString path =
-        QCoreApplication::applicationDirPath() + QStringLiteral("/levels/level1.txt");
+    const QString path = QDir(QCoreApplication::applicationDirPath())
+                             .filePath(QStringLiteral("levels/level1.txt"));
     QVERIFY2(Level::loadFromFile(path, level, &error), qPrintable(error));
 
     WorldState world = makeInitialState(level);

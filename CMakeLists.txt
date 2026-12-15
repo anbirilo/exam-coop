@@ -34,3 +34,17 @@ add_custom_target(copy_levels ALL
             ${CMAKE_BINARY_DIR}/bin/levels
     COMMENT "Копирование levels -> bin/levels"
 )
+
+# ---------------------------------------------------------------------------
+# Установка: бинарники и уровни в одну папку <prefix>/bin, чтобы exe находил
+# dll/so рядом. На Linux rpath $ORIGIN позволяет запускать из bin без
+# LD_LIBRARY_PATH.
+# ---------------------------------------------------------------------------
+install(TARGETS gamecore exam_server exam_client
+        RUNTIME DESTINATION bin
+        LIBRARY DESTINATION bin
+        ARCHIVE DESTINATION lib)
+install(DIRECTORY levels DESTINATION bin)
+set_target_properties(exam_server exam_client PROPERTIES
+    INSTALL_RPATH "$ORIGIN"
+)
