@@ -1,0 +1,7 @@
+# Папка сборки CMake
+build/
+
+# Пользовательские файлы IDE и CMake
+*.user
+CMakeUserPresets.json
+.vscode/
