@@ -1,0 +1,23 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/">
+        <file>assets/item_credit.png</file>
+        <file>assets/student_idle.png</file>
+        <file>assets/student_jump.png</file>
+        <file>assets/student_walk1.png</file>
+        <file>assets/student_walk2.png</file>
+        <file>assets/teacher_idle.png</file>
+        <file>assets/teacher_jump.png</file>
+        <file>assets/teacher_walk1.png</file>
+        <file>assets/teacher_walk2.png</file>
+        <file>assets/tile_button.png</file>
+        <file>assets/tile_coffee.png</file>
+        <file>assets/tile_deadline.png</file>
+        <file>assets/tile_energy.png</file>
+        <file>assets/tile_exit_student.png</file>
+        <file>assets/tile_exit_teacher.png</file>
+        <file>assets/tile_gate_closed.png</file>
+        <file>assets/tile_gate_open.png</file>
+        <file>assets/tile_wall.png</file>
+    </qresource>
+</RCC>

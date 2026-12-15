@@ -9,6 +9,7 @@ add_executable(exam_client WIN32
     gameview.cpp
     mainwindow.h
     mainwindow.cpp
+    assets.qrc
 )
 
 target_link_libraries(exam_client PRIVATE

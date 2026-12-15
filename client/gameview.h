@@ -1,15 +1,26 @@
 #ifndef CLIENT_GAMEVIEW_H
 #define CLIENT_GAMEVIEW_H
 
+#include <QHash>
+#include <QPixmap>
+#include <QPointF>
+#include <QString>
 #include <QWidget>
 
 #include "protocol.h"
 
 class NetworkClient;
 
-// Игровое поле: рисует уровень и игроков по данным с сервера (только
-// отрисовка, никакой игровой логики). Принимает клавиатурный ввод
-// (стрелки/A-D/W/Space/R) и отправляет его через NetworkClient.
+// Кадр анимации персонажа: ключ спрайта и направление (зеркалирование)
+struct SpriteFrame {
+    QString key;
+    bool mirror = false;
+};
+
+// Игровое поле: рисует уровень и игроков пиксельными спрайтами (данные
+// приходят только от сервера, игровой логики здесь нет). Принимает
+// клавиатурный ввод (стрелки/A-D/W/Space/R) и отправляет через NetworkClient.
+// Если спрайты не загрузились — откат на цветные прямоугольники.
 class GameView : public QWidget {
     Q_OBJECT
 
@@ -31,10 +42,15 @@ protected:
     void keyReleaseEvent(QKeyEvent* event) override;
 
 private:
+    void loadSprites();
     void applyKeys();
+    bool drawSprite(QPainter& painter, const QString& key,
+                    const QRectF& rect, bool mirror) const;
     void drawPlayer(QPainter& painter, const PlayerState& player,
                     int tile, int offsetX, int offsetY,
-                    const QString& label, const QColor& color) const;
+                    const QString& label, const QColor& color,
+                    const SpriteFrame& frame) const;
+    QString spriteKeyForTile(QChar tile) const;
 
     NetworkClient* m_client = nullptr;
     QStringList m_rows;      // строки текущего уровня
@@ -45,6 +61,19 @@ private:
     bool m_keyLeft = false;
     bool m_keyRight = false;
     bool m_keyJump = false;
+
+    // Спрайты, загруженные из ресурсов один раз при старте
+    QHash<QString, QPixmap> m_sprites;
+
+    // Анимация игроков: кадр выбирается на клиенте по разнице снапшотов
+    QPointF m_prevTeacher;
+    QPointF m_prevStudent;
+    bool m_havePrevTeacher = false;
+    bool m_havePrevStudent = false;
+    bool m_teacherFacingLeft = false;
+    bool m_studentFacingLeft = false;
+    SpriteFrame m_teacherFrame { QStringLiteral("teacher_idle"), false };
+    SpriteFrame m_studentFrame { QStringLiteral("student_idle"), false };
 };
 
 #endif // CLIENT_GAMEVIEW_H
