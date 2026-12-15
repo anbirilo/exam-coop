@@ -5,6 +5,7 @@
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QNetworkInterface>
 
 #include "env.h"
 #include "logging.h"
@@ -31,6 +32,10 @@ GameServer::GameServer(QObject* parent)
     connect(m_room, &GameRoom::levelCompleted, this, [this](int) {
         m_nextLevelTimer->start();
     });
+    // Рестарт отменяет отложенный переход на следующий уровень
+    connect(m_room, &GameRoom::restartRequested, this, [this] {
+        m_nextLevelTimer->stop();
+    });
     connect(m_room, &GameRoom::sessionFinished, this, &GameServer::onSessionFinished);
 }
 
@@ -49,6 +54,15 @@ bool GameServer::start(quint16 port)
     serverlog::write(QStringLiteral("listening on 0.0.0.0:%1 (levels: %2)")
                          .arg(port)
                          .arg(m_room->levelsDir()));
+
+    // Подсказка для демонстрации из разных сетей: какие адреса указать клиентам
+    const QList<QHostAddress> addresses = QNetworkInterface::allAddresses();
+    for (const QHostAddress& address : addresses) {
+        if (address.protocol() == QAbstractSocket::IPv4Protocol && !address.isLoopback())
+            serverlog::write(QStringLiteral("  клиентам можно указать: %1:%2")
+                                 .arg(address.toString())
+                                 .arg(port));
+    }
     return true;
 }
 

@@ -110,6 +110,50 @@ void collectCredits(const PlayerState& p, const Level& lvl, WorldState& w)
     }
 }
 
+// Перекрывает ли тело игрока какой-либо твёрдый тайл
+bool overlapsSolid(const PlayerState& p, const Level& lvl, bool gateOpen)
+{
+    for (int r = firstRow(p); r <= lastRow(p); ++r) {
+        for (int c = firstCol(p); c <= lastCol(p); ++c) {
+            if (isSolid(lvl.tileAt(c, r), gateOpen))
+                return true;
+        }
+    }
+    return false;
+}
+
+// Если ворота закрылись, пока игрок стоял в проёме, выталкиваем его в
+// ближайшую свободную сторону — иначе игрок оказывается «заперт» внутри стены
+void pushOutOfClosedGates(PlayerState& p, const Level& lvl, bool gateOpen)
+{
+    if (gateOpen)
+        return;
+    for (int c = firstCol(p); c <= lastCol(p); ++c) {
+        bool insideGate = false;
+        for (int r = firstRow(p); r <= lastRow(p); ++r) {
+            if (lvl.tileAt(c, r) == QLatin1Char('G')) {
+                insideGate = true;
+                break;
+            }
+        }
+        if (!insideGate)
+            continue;
+        // Пробуем ближайшую сторону проёма; если там стена — другую
+        const bool leftNearer = p.x + kPlayerWidth / 2.0 < c + 0.5;
+        PlayerState leftOut = p;
+        PlayerState rightOut = p;
+        leftOut.x = static_cast<double>(c) - kPlayerWidth - kEps;
+        rightOut.x = static_cast<double>(c + 1) + kEps;
+        const PlayerState& nearest = leftNearer ? leftOut : rightOut;
+        const PlayerState& other = leftNearer ? rightOut : leftOut;
+        if (!overlapsSolid(nearest, lvl, gateOpen))
+            p = nearest;
+        else if (!overlapsSolid(other, lvl, gateOpen))
+            p = other;
+        p.vx = 0.0;
+    }
+}
+
 } // namespace
 
 void stepPlayer(PlayerState& p, const InputState& in, const Level& lvl, bool gateOpen, double dt)
@@ -206,6 +250,11 @@ void stepWorld(WorldState& w, const InputState& teacherIn, const InputState& stu
     // 2. Кнопка: ворота открыты, пока любой игрок стоит на 'B'
     w.gateOpen = touchesTile(w.teacher, lvl, QLatin1Char('B'))
               || touchesTile(w.student, lvl, QLatin1Char('B'));
+
+    // Ворота могли закрыться, пока кто-то стоял в проёме: выталкиваем,
+    // иначе игрок оказался бы «заперт» внутри стены
+    pushOutOfClosedGates(w.teacher, lvl, w.gateOpen);
+    pushOutOfClosedGates(w.student, lvl, w.gateOpen);
 
     // 3. Смерть от опасных тайлов
     if (touchesDeadly(w.teacher, lvl))

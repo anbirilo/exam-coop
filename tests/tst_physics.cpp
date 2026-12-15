@@ -14,6 +14,7 @@ private slots:
     void wallBlocksRight();
     void isDeadlyTable();
     void gateBlocksUntilButtonPressed();
+    void gateClosingPushesPlayerOut();
     void creditCollectedOnce();
     void levelCompleteRequiresBothPlayers();
 
@@ -228,6 +229,32 @@ void tst_physics::levelCompleteRequiresBothPlayers()
     placeOnFloor(world.teacher, 4.2, 2);
     stepWorld(world, InputState{}, InputState{}, level, dt);
     QVERIFY(!isLevelComplete(world));
+}
+
+// Из аудита: ворота, закрывшиеся с игроком в проёме, выталкивают его наружу
+void tst_physics::gateClosingPushesPlayerOut()
+{
+    Level level;
+    QVERIFY(loadGateLevel(level));
+    WorldState world = makeInitialState(level);
+    const double dt = 1.0 / 30.0;
+
+    // Учитель на кнопке 'B' (4,1) — ворота открыты
+    placeOnFloor(world.teacher, 4.1, 2);
+    // Студент стоит в проёме ворот (колонка 6)
+    placeOnFloor(world.student, 6.3, 2);
+    stepWorld(world, InputState{}, InputState{}, level, dt);
+    QVERIFY(world.gateOpen);
+
+    // Учитель уходит с кнопки — ворота закрываются
+    placeOnFloor(world.teacher, 2.1, 2);
+    stepWorld(world, InputState{}, InputState{}, level, dt);
+    QVERIFY(!world.gateOpen);
+
+    // Студент вытолкнут из проёма (ближайшая сторона — вправо) и жив
+    QVERIFY2(world.student.x > 6.9 && world.student.x < 7.5,
+             qPrintable(QStringLiteral("x=%1").arg(world.student.x)));
+    QVERIFY(world.student.alive);
 }
 
 QTEST_MAIN(tst_physics)

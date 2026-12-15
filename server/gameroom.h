@@ -67,6 +67,10 @@ signals:
     // Сессия завершена (все уровни пройдены): сетевой слой останавливает таймеры
     void sessionFinished();
 
+    // Клиент запросил рестарт: сетевой слой отменяет отложенный переход
+    // на следующий уровень, если он был запланирован
+    void restartRequested();
+
 private:
     void sendTo(Role target, const QJsonObject& message);
     void broadcast(const QJsonObject& message);

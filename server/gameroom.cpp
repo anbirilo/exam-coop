@@ -62,6 +62,9 @@ void GameRoom::handleMessage(Role sender, const QJsonObject& message)
             return;
         serverlog::write(QStringLiteral("restart requested"));
         restartLevel();
+        // Отменяем отложенный переход на следующий уровень (если пауза 2 с
+        // после levelComplete ещё не истекла)
+        emit restartRequested();
         return;
     }
 

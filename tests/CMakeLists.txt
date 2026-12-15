@@ -52,3 +52,10 @@ add_executable(tst_walkthrough
 )
 target_link_libraries(tst_walkthrough PRIVATE Qt6::Test gamecore)
 add_test(NAME walkthrough COMMAND tst_walkthrough)
+
+# Проходимость уровней 2 и 3 (бот: прыжки, кнопка, ворота)
+add_executable(tst_walkthrough23
+    tst_walkthrough23.cpp
+)
+target_link_libraries(tst_walkthrough23 PRIVATE Qt6::Test gamecore)
+add_test(NAME walkthrough23 COMMAND tst_walkthrough23)
