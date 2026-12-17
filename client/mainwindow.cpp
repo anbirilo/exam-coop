@@ -93,6 +93,55 @@ void MainWindow::buildUi()
     setCentralWidget(m_stack);
     setWindowTitle(QStringLiteral("Сессия вдвоём — exam_client"));
     resize(960, 640);
+    updateFonts();
+}
+
+void MainWindow::resizeEvent(QResizeEvent* event)
+{
+    QMainWindow::resizeEvent(event);
+    updateFonts();
+}
+
+void MainWindow::updateFonts()
+{
+    // Масштаб интерфейса пропорционален высоте окна (640 — базовая высота),
+    // чтобы на весь экран шрифты и кнопки оставались читаемыми
+    const qreal scale = qBound<qreal>(1.0, height() / 640.0, 2.6);
+    auto scaledFont = [](qreal basePointSize, qreal factor) {
+        QFont font;
+        font.setPointSizeF(qMax<qreal>(6.0, basePointSize * factor));
+        return font;
+    };
+
+    if (m_titleLabel)
+        m_titleLabel->setFont(scaledFont(20, scale));
+    if (m_waitingLabel)
+        m_waitingLabel->setFont(scaledFont(14, scale));
+    if (m_resultLabel)
+        m_resultLabel->setFont(scaledFont(18, scale));
+    if (m_serverInfoLabel)
+        m_serverInfoLabel->setFont(scaledFont(8, scale));
+
+    if (m_hudLevelLabel) {
+        QFont font = m_hudLevelLabel->font();
+        font.setPointSizeF(qMax<qreal>(6.0, 10.0 * scale));
+        font.setBold(true);
+        m_hudLevelLabel->setFont(font);
+    }
+    for (QLabel* label : { m_hudScoreLabel, m_hudRoleLabel }) {
+        if (label)
+            label->setFont(scaledFont(10, scale));
+    }
+    if (m_levelDoneLabel)
+        m_levelDoneLabel->setFont(scaledFont(10, scale));
+
+    const int nameWidth = static_cast<int>(260 * scale);
+    if (m_nameEdit)
+        m_nameEdit->setFixedWidth(nameWidth);
+    if (m_connectButton)
+        m_connectButton->setFixedWidth(nameWidth);
+    if (m_menuButton)
+        m_menuButton->setFixedWidth(static_cast<int>(200 * scale));
 }
 
 QWidget* MainWindow::createMenuScreen()
@@ -106,6 +155,7 @@ QWidget* MainWindow::createMenuScreen()
     titleFont.setPointSize(20);
     titleFont.setBold(true);
     title->setFont(titleFont);
+    m_titleLabel = title;
 
     m_nameEdit = new QLineEdit(page);
     m_nameEdit->setPlaceholderText(QStringLiteral("Ваше имя"));
@@ -214,6 +264,7 @@ QWidget* MainWindow::createResultScreen()
 
     auto* menuButton = new QPushButton(QStringLiteral("В меню"), page);
     menuButton->setFixedWidth(200);
+    m_menuButton = menuButton;
     connect(menuButton, &QPushButton::clicked, this, [this] {
         m_leaving = true;
         m_client->disconnectFromServer();

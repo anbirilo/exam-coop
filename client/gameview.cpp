@@ -65,6 +65,7 @@ void GameView::loadSprites()
         "tile_gate_closed", "tile_gate_open", "item_credit",
         "teacher_idle", "teacher_walk1", "teacher_walk2", "teacher_jump",
         "student_idle", "student_walk1", "student_walk2", "student_jump",
+        "teacher_photo",
     };
     for (const char* name : names) {
         const QString path = QStringLiteral(":/assets/%1.png").arg(QLatin1String(name));
@@ -78,6 +79,8 @@ void GameView::loadSprites()
         qWarning() << "GameView: спрайт не найден, используется запасной прямоугольник:"
                    << path;
     }
+    // Портрет из фото заменяет нарисованные кадры преподавателя
+    m_teacherPhoto = m_sprites.contains(QStringLiteral("teacher_photo"));
 }
 
 void GameView::buildLevel(int index, const QStringList& rows)
@@ -126,6 +129,10 @@ void GameView::updateState(const ClientSnapshot& snapshot)
 
     m_teacherFrame = animate(m_snapshot.teacher, m_prevTeacher, m_havePrevTeacher,
                              m_teacherFacingLeft, QStringLiteral("teacher"));
+    // Портрет преподавателя из фото заменяет нарисованные кадры,
+    // зеркалирование при движении влево сохраняется
+    if (m_teacherPhoto)
+        m_teacherFrame.key = QStringLiteral("teacher_photo");
     m_studentFrame = animate(m_snapshot.student, m_prevStudent, m_havePrevStudent,
                              m_studentFacingLeft, QStringLiteral("student"));
     update();

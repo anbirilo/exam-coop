@@ -244,6 +244,7 @@ ctest --test-dir build --output-on-failure
 | Пункт ТЗ | Реализация | Файлы |
 |---|---|---|
 | Простой GUI на Qt | Qt 6 Widgets, QPainter, экраны меню/ожидание/игра/итог, пиксельные спрайты | `client/mainwindow.cpp`, `client/gameview.cpp`, `client/assets.qrc` |
+| Спрайт преподавателя | пикселизованное фото: `tools/gen_teacher_sprite.py` из `tools/teacher_photo.jpg` → `client/assets/teacher_photo.png` | `tools/gen_teacher_sprite.py` |
 | 2a. Сборка через CMake | корневой CMakeLists + подпроекты, одна папка для бинарников | `CMakeLists.txt`, `core/`, `server/`, `client/`, `tests/` |
 | 2b. Динамическая библиотека | `gamecore` собирается как SHARED, экспорт через `GAMECORE_EXPORT`, скрытие символов на Linux/macOS | `core/CMakeLists.txt`, `core/gamecore_global.h`, `core/gamecore.h/.cpp` |
 | 2c. Unit-тесты | QtTest, 7 тестов через `add_test`, запуск `ctest` | `tests/*.cpp`, `tests/CMakeLists.txt` |

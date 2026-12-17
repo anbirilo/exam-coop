@@ -64,6 +64,7 @@ private:
 
     // Спрайты, загруженные из ресурсов один раз при старте
     QHash<QString, QPixmap> m_sprites;
+    bool m_teacherPhoto = false; // портрет преподавателя из фото загрузился
 
     // Анимация игроков: кадр выбирается на клиенте по разнице снапшотов
     QPointF m_prevTeacher;
