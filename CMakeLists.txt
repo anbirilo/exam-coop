@@ -45,6 +45,18 @@ install(TARGETS gamecore exam_server exam_client
         LIBRARY DESTINATION bin
         ARCHIVE DESTINATION lib)
 install(DIRECTORY levels DESTINATION bin)
+
+# Рантайм MinGW (libgcc/libstdc++/winpthread) кладём рядом с бинарниками:
+# windeployqt их не копирует, а на машине без установленного компилятора
+# без них exe не запустится («система не обнаружила libgcc_s_seh-1.dll»)
+if (MINGW)
+    get_filename_component(mingwBinDir "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    file(GLOB mingwRuntimeDlls
+         "${mingwBinDir}/libgcc_s_*.dll"
+         "${mingwBinDir}/libstdc++-6.dll"
+         "${mingwBinDir}/libwinpthread-1.dll")
+    install(FILES ${mingwRuntimeDlls} DESTINATION bin)
+endif()
 set_target_properties(exam_server exam_client PROPERTIES
     INSTALL_RPATH "$ORIGIN"
 )
