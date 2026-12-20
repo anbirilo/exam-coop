@@ -7,11 +7,10 @@
 
 int main(int argc, char* argv[])
 {
-    // Сервер работает без GUI: достаточно QCoreApplication
+
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("exam_server"));
 
-    // Порт берём из переменной окружения GAME_SERVER_PORT (по умолчанию 45454)
     const quint16 port = static_cast<quint16>(
         envOr("GAME_SERVER_PORT", QStringLiteral("45454")).toInt());
 

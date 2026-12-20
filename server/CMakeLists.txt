@@ -1,4 +1,3 @@
-# exam_server — консольный сервер (QCoreApplication, без GUI)
 add_executable(exam_server
     main.cpp
     gameroom.h

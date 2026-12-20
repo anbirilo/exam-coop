@@ -1,11 +1,8 @@
-# Папка сборки CMake
 build/
 build-*/
 
-# Папка дистрибутива (cmake --install + windeployqt)
 dist/
 
-# Пользовательские файлы IDE и CMake
 *.user
 CMakeUserPresets.json
 .vscode/

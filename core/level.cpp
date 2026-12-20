@@ -5,7 +5,6 @@
 
 namespace {
 
-// Убираем '\r' в конце строк: файлы уровней могут быть сохранены в Windows-формате
 QStringList stripCarriageReturns(const QStringList& rows)
 {
     QStringList result;
@@ -18,11 +17,11 @@ QStringList stripCarriageReturns(const QStringList& rows)
     return result;
 }
 
-} // namespace
+}
 
 bool Level::loadFromRows(const QStringList& rawRows, Level& out, QString* error)
 {
-    // Локальная функция для сообщения об ошибке
+
     auto fail = [error](const QString& message) {
         if (error)
             *error = message;
@@ -33,7 +32,6 @@ bool Level::loadFromRows(const QStringList& rawRows, Level& out, QString* error)
     if (rows.isEmpty())
         return fail(QStringLiteral("Уровень пуст: нет ни одной строки"));
 
-    // Сетка обязана быть прямоугольной
     const int width = rows.first().length();
     if (width == 0)
         return fail(QStringLiteral("Уровень пуст: строки не содержат символов"));
@@ -46,7 +44,6 @@ bool Level::loadFromRows(const QStringList& rawRows, Level& out, QString* error)
         }
     }
 
-    // Ровно по одному спавну и выходу для каждой роли
     int teacherSpawns = 0;
     int studentSpawns = 0;
     int teacherExits = 0;
@@ -71,7 +68,6 @@ bool Level::loadFromRows(const QStringList& rawRows, Level& out, QString* error)
     if (studentExits != 1)
         return fail(QStringLiteral("Ожидался ровно один выход студента 'S', найдено %1").arg(studentExits));
 
-    // Заполняем разбор: сетка, спавны, зачётки
     Level parsed;
     parsed.m_rows = rows;
     parsed.m_width = width;
@@ -112,7 +108,7 @@ bool Level::loadFromFile(const QString& path, Level& out, QString* error)
 
 QChar Level::tileAt(int col, int row) const
 {
-    // Всё за границами уровня считается стеной
+
     if (col < 0 || col >= m_width || row < 0 || row >= m_height)
         return QLatin1Char('#');
     return m_rows.at(row).at(col);
@@ -121,7 +117,7 @@ QChar Level::tileAt(int col, int row) const
 QPointF Level::spawn(Role role) const
 {
     const QPointF cell = (role == Role::Teacher) ? m_spawnTeacher : m_spawnStudent;
-    // Ставим игрока внутрь клетки спавна: по центру по горизонтали и ногами на пол клетки
+
     return QPointF(cell.x() + (1.0 - kPlayerWidth) / 2.0,
                    cell.y() + (1.0 - kPlayerHeight));
 }

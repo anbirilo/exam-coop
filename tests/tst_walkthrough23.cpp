@@ -6,13 +6,6 @@
 #include "level.h"
 #include "physics.h"
 
-// Проходимость уровней 2 и 3 (дополнение к Промпту 6, найдено в аудите).
-// Бот управляет обоими игроками по правилам:
-//  - прыжок при блокировке ступенькой/стеной (в воздухе держим вправо до апекса);
-//  - прыжок через опасный тайл впереди (держим вправо весь полёт);
-//  - учитель останавливается на кнопке 'B' и держит ворота открытыми;
-//  - студент ждёт перед закрытыми воротами 'G';
-//  - после того как студент на своём выходе, учитель идёт к своему.
 class tst_walkthrough23 : public QObject {
     Q_OBJECT
 
@@ -43,7 +36,6 @@ int firstRow(const PlayerState& p) { return static_cast<int>(std::floor(p.y + kE
 int lastRow(const PlayerState& p) { return static_cast<int>(std::floor(p.y + kPlayerHeight - kEps)); }
 int feetRow(const PlayerState& p) { return static_cast<int>(std::lround(p.y + kPlayerHeight)); }
 
-// Перекрывает ли игрок тайл ch (та же логика, что в physics.cpp)
 bool touches(const Level& lvl, const PlayerState& p, QChar ch)
 {
     for (int r = firstRow(p); r <= lastRow(p); ++r)
@@ -59,7 +51,6 @@ bool touches(const Level& lvl, const PlayerState& p, QChar ch)
     return false;
 }
 
-// Опасен ли тайл в колонке aheadCol на линии тела или ног
 bool deadlyAhead(const Level& lvl, const PlayerState& p, int aheadCol)
 {
     if (isDeadly(p.role, lvl.tileAt(aheadCol, feetRow(p))))
@@ -70,7 +61,7 @@ bool deadlyAhead(const Level& lvl, const PlayerState& p, int aheadCol)
     return false;
 }
 
-} // namespace
+}
 
 class Bot {
 public:
@@ -85,7 +76,6 @@ public:
         const PlayerState& partner = (role_ == Role::Teacher) ? w.student : w.teacher;
         InputState in;
 
-        // Блокировка: в прошлом тике жали вправо на земле, а x не сдвинулся
         const bool blocked = pressedRightPrev_ && onGroundPrev_
             && qAbs(me.x - prevX_) < 1e-4;
         prevX_ = me.x;
@@ -95,7 +85,6 @@ public:
             return in;
         }
 
-        // Фаза 1: партнёр на своём выходе — идём к своему выходу
         if (partner.atExit) {
             phase_ = 1;
             if (me.onGround) {
@@ -105,11 +94,9 @@ public:
             return in;
         }
 
-        // Учитель стоит на кнопке и держит ворота открытыми
         if (role_ == Role::Teacher && touches(lvl, me, QLatin1Char('B')))
             return in;
 
-        // Студент ждёт перед закрытыми воротами
         const int aheadCol = lastCol(me) + 1;
         bool gateAhead = false;
         for (int r = firstRow(me); r <= lastRow(me); ++r)
@@ -121,14 +108,14 @@ public:
 
         if (me.onGround) {
             if (blocked) {
-                in.jump = true;     // ступенька/стена: прыжок с удержанием до апекса
+                in.jump = true;
                 airHold_ = 12;
             } else {
                 const double gapDist = static_cast<double>(aheadCol)
                     - (me.x + kPlayerWidth);
                 if (deadlyAhead(lvl, me, aheadCol) && gapDist <= 0.85) {
-                    in.jump = true; // опасный тайл впереди: прыжок через него
-                    airHold_ = 24;  // держим вправо весь полёт
+                    in.jump = true;
+                    airHold_ = 24;
                 } else {
                     in.right = true;
                 }
@@ -191,7 +178,7 @@ void tst_walkthrough23::level3CompletedByBot()
              "уровень 3 должен быть пройден ботом за 4000 тиков");
     QVERIFY(world.teacher.alive);
     QVERIFY(world.student.alive);
-    QVERIFY(world.score >= 2); // зачётки на платформах собраны прыжками
+    QVERIFY(world.score >= 2);
     QVERIFY2(ticks < 4000, qPrintable(QStringLiteral("пройдено за %1 тиков").arg(ticks)));
 }
 

@@ -12,7 +12,7 @@ GameRoom::GameRoom(QObject* parent)
 
 GameRoom::JoinResult GameRoom::join(const QString& name)
 {
-    // Роли назначаются строго по порядку подключения
+
     if (!m_teacherJoined) {
         m_teacherJoined = true;
         m_teacherName = name;
@@ -33,8 +33,7 @@ void GameRoom::handleMessage(Role sender, const QJsonObject& message)
     const QString type = message.value(QStringLiteral("type")).toString();
 
     if (type == QStringLiteral("hello")) {
-        // hello от зарегистрированного игрока: рассылаем счётчик лобби,
-        // а когда готовы оба — welcome каждому со своей ролью и старт уровня
+
         if (m_phase == Phase::Lobby) {
             sendLobbyState();
             if (m_teacherJoined && m_studentJoined)
@@ -62,35 +61,30 @@ void GameRoom::handleMessage(Role sender, const QJsonObject& message)
             return;
         serverlog::write(QStringLiteral("restart requested"));
         restartLevel();
-        // Отменяем отложенный переход на следующий уровень (если пауза 2 с
-        // после levelComplete ещё не истекла)
+
         emit restartRequested();
         return;
     }
 
-    // Неизвестные типы игнорируем с логом: сервер не должен падать
     serverlog::write(QStringLiteral("unknown message type ignored: ") + type);
 }
 
 void GameRoom::tick()
 {
-    // Вне фазы игры или во время паузы 2 секунды физика не считается
+
     if (m_phase != Phase::Playing || !m_hasLevel || m_levelDone)
         return;
 
-    // Сервер авторитативен: физику считаем здесь по вводу клиентов
     stepWorld(m_world, m_teacherInput, m_studentInput, m_level, 1.0 / 30.0);
     ++m_tick;
     broadcastState();
 
-    // Смерть любого игрока = перезапуск уровня
     if (!m_world.teacher.alive || !m_world.student.alive) {
         serverlog::write(QStringLiteral("player died, restarting level %1").arg(m_levelIndex + 1));
         startLevel(m_levelIndex);
         return;
     }
 
-    // Победа: оба одновременно на своих выходах
     if (isLevelComplete(m_world)) {
         m_levelDone = true;
         QJsonObject message;
@@ -111,7 +105,7 @@ void GameRoom::advanceLevel()
     if (next < levelCount()) {
         startLevel(next);
     } else {
-        // Все уровни пройдены: сессия сдана
+
         QJsonObject message;
         message[QStringLiteral("type")] = QStringLiteral("gameOver");
         message[QStringLiteral("reason")] = QStringLiteral("session passed");
@@ -125,7 +119,7 @@ void GameRoom::advanceLevel()
 
 void GameRoom::playerLeft(Role role)
 {
-    // Освобождаем слот отключившегося игрока
+
     if (role == Role::Teacher) {
         m_teacherJoined = false;
         m_teacherName.clear();
@@ -134,14 +128,12 @@ void GameRoom::playerLeft(Role role)
         m_studentName.clear();
     }
 
-    // Сброс комнаты в Lobby; оставшийся игрок ждёт нового напарника
     m_phase = Phase::Lobby;
     m_hasLevel = false;
     m_levelDone = false;
     m_teacherInput = InputState{};
     m_studentInput = InputState{};
 
-    // Сообщаем оставшемуся игроку об отключении напарника
     const Role survivor = (role == Role::Teacher) ? Role::Student : Role::Teacher;
     QJsonObject message;
     message[QStringLiteral("type")] = QStringLiteral("gameOver");
@@ -202,7 +194,7 @@ void GameRoom::sendLobbyState()
 
 void GameRoom::sendWelcomeAndStart()
 {
-    // welcome каждому со своей ролью, затем запуск уровня 0
+
     QJsonObject teacherWelcome;
     teacherWelcome[QStringLiteral("type")] = QStringLiteral("welcome");
     teacherWelcome[QStringLiteral("role")] = QStringLiteral("teacher");
@@ -262,7 +254,7 @@ void GameRoom::restartLevel()
 
 void GameRoom::broadcastState()
 {
-    // {"type":"state","tick":n,"players":[...],"gateOpen":...,"collected":[...],"score":n}
+
     QJsonObject state;
     state[QStringLiteral("type")] = QStringLiteral("state");
     state[QStringLiteral("tick")] = static_cast<qint64>(m_tick);

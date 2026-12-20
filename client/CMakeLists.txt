@@ -1,4 +1,3 @@
-# exam_client — GUI-клиент (QApplication + Qt Widgets, без консольного окна)
 add_executable(exam_client WIN32
     main.cpp
     protocol.h

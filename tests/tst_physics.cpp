@@ -3,7 +3,6 @@
 #include "level.h"
 #include "physics.h"
 
-// Тесты физики и правил мира (Промпт 6, п.2)
 class tst_physics : public QObject {
     Q_OBJECT
 
@@ -31,7 +30,6 @@ private:
         return ok;
     }
 
-    // Уровень 7x6: спавн преподавателя в воздухе (под ним пусто)
     static bool loadFallLevel(Level& out)
     {
         return loadRows({ "#######",
@@ -43,19 +41,16 @@ private:
                          out);
     }
 
-    // Уровень 10x3 с полом во втором ряду: кнопка и ворота на линии тел
     static bool loadGateLevel(Level& out)
     {
         return loadRows({ "##########", "#tT.B.GSs#", "##########" }, out);
     }
 
-    // Уровень 10x3 с зачёткой
     static bool loadCreditLevel(Level& out)
     {
         return loadRows({ "##########", "#t.*.T.Ss#", "##########" }, out);
     }
 
-    // Ставит игрока на пол (feet на границе ряда floorRow)
     static void placeOnFloor(PlayerState& player, double x, int floorRow)
     {
         player.x = x;
@@ -64,7 +59,6 @@ private:
         player.onGround = false;
     }
 
-    // Падает, пока не приземлится (не более 100 тиков)
     static void settle(WorldState& world, const Level& level)
     {
         const double dt = 1.0 / 30.0;
@@ -79,12 +73,11 @@ void tst_physics::fallsAndLandsOnFloor()
     QVERIFY(loadFallLevel(level));
     WorldState world = makeInitialState(level);
 
-    // Спавн в воздухе: под ним пусто, игрок падает под гравитацией
     QVERIFY(!world.teacher.onGround);
     settle(world, level);
 
     QVERIFY(world.teacher.onGround);
-    // Пол — нижний ряд '#' (строка 5): ноги на его верхней границе
+
     QVERIFY(qAbs(world.teacher.y - (5.0 - kPlayerHeight)) < 0.001);
     QVERIFY(world.teacher.alive);
 }
@@ -97,15 +90,12 @@ void tst_physics::jumpOnlyFromGround()
     settle(world, level);
     QVERIFY(world.teacher.onGround);
 
-    // Прыжок с земли
     InputState jump;
     jump.jump = true;
     stepWorld(world, jump, InputState{}, level, 1.0 / 30.0);
     QVERIFY(!world.teacher.onGround);
-    QVERIFY(world.teacher.vy < -9.5); // -11 плюс гравитация тика
+    QVERIFY(world.teacher.vy < -9.5);
 
-    // Повторный прыжок в воздухе игнорируется: скорость лишь продолжает
-    // расти (около -9), а не сбрасывается до -10 повторным прыжком
     stepWorld(world, jump, InputState{}, level, 1.0 / 30.0);
     QVERIFY(world.teacher.vy > -9.5);
 }
@@ -123,7 +113,6 @@ void tst_physics::wallBlocksLeft()
     for (int tick = 0; tick < 25; ++tick)
         stepWorld(world, left, InputState{}, level, 1.0 / 30.0);
 
-    // Левая стена — колонка 0: игрок упирается, но не проходит сквозь
     QVERIFY(world.teacher.x > 0.99);
     QVERIFY(world.teacher.x < 1.5);
 }
@@ -141,14 +130,13 @@ void tst_physics::wallBlocksRight()
     for (int tick = 0; tick < 40; ++tick)
         stepWorld(world, right, InputState{}, level, 1.0 / 30.0);
 
-    // Правая стена — колонка 7: правый край тела не заходит в неё
     QVERIFY(world.teacher.x < 6.3);
     QVERIFY(world.teacher.x > 5.0);
 }
 
 void tst_physics::isDeadlyTable()
 {
-    // Полная таблица опасностей из Промпта 0
+
     QVERIFY(!isDeadly(Role::Teacher, QLatin1Char('C')));
     QVERIFY(isDeadly(Role::Teacher, QLatin1Char('E')));
     QVERIFY(isDeadly(Role::Teacher, QLatin1Char('D')));
@@ -166,25 +154,23 @@ void tst_physics::gateBlocksUntilButtonPressed()
     WorldState world = makeInitialState(level);
     const double dt = 1.0 / 30.0;
 
-    // Студент идёт влево: закрытые ворота (колонка 6) его останавливают
     InputState studentLeft;
     studentLeft.left = true;
     bool gateSeenOpen = false;
     for (int tick = 0; tick < 90; ++tick) {
         InputState teacherInput;
         if (!gateSeenOpen)
-            teacherInput.right = true; // учитель идёт к кнопке B (колонка 4)
+            teacherInput.right = true;
         stepWorld(world, teacherInput, studentLeft, level, dt);
         gateSeenOpen = gateSeenOpen || world.gateOpen;
         if (world.gateOpen && world.student.x < 6.0)
             break;
     }
 
-    // Учитель стоит на кнопке — ворота открыты, студент прошёл сквозь них
     QVERIFY(gateSeenOpen);
     QVERIFY(world.gateOpen);
-    QVERIFY(world.teacher.x > 3.0 && world.teacher.x < 5.0); // на кнопке
-    QVERIFY(world.student.x < 6.0);                          // прошёл ворота
+    QVERIFY(world.teacher.x > 3.0 && world.teacher.x < 5.0);
+    QVERIFY(world.student.x < 6.0);
 }
 
 void tst_physics::creditCollectedOnce()
@@ -192,7 +178,7 @@ void tst_physics::creditCollectedOnce()
     Level level;
     QVERIFY(loadCreditLevel(level));
     WorldState world = makeInitialState(level);
-    placeOnFloor(world.teacher, 3.1, 2); // тело перекрывает '*' (3,1)
+    placeOnFloor(world.teacher, 3.1, 2);
     settle(world, level);
 
     stepWorld(world, InputState{}, InputState{}, level, 1.0 / 30.0);
@@ -200,7 +186,6 @@ void tst_physics::creditCollectedOnce()
     QCOMPARE(world.collected.size(), 1);
     QVERIFY(world.collected.contains(qMakePair(3, 1)));
 
-    // Повторный тик на той же клетке не добавляет вторую зачётку
     stepWorld(world, InputState{}, InputState{}, level, 1.0 / 30.0);
     QCOMPARE(world.score, 1);
 }
@@ -212,26 +197,22 @@ void tst_physics::levelCompleteRequiresBothPlayers()
     WorldState world = makeInitialState(level);
     const double dt = 1.0 / 30.0;
 
-    // Только преподаватель на своём выходе
-    placeOnFloor(world.teacher, 2.1, 2); // перекрывает 'T' (2,1)
+    placeOnFloor(world.teacher, 2.1, 2);
     stepWorld(world, InputState{}, InputState{}, level, dt);
     QVERIFY(world.teacher.atExit);
     QVERIFY(!world.student.atExit);
     QVERIFY(!isLevelComplete(world));
 
-    // Оба на своих выходах
-    placeOnFloor(world.student, 7.1, 2); // перекрывает 'S' (7,1)
+    placeOnFloor(world.student, 7.1, 2);
     stepWorld(world, InputState{}, InputState{}, level, dt);
     QVERIFY(world.student.atExit);
     QVERIFY(isLevelComplete(world));
 
-    // Преподаватель уходит с выхода — уровень больше не пройден
     placeOnFloor(world.teacher, 4.2, 2);
     stepWorld(world, InputState{}, InputState{}, level, dt);
     QVERIFY(!isLevelComplete(world));
 }
 
-// Из аудита: ворота, закрывшиеся с игроком в проёме, выталкивают его наружу
 void tst_physics::gateClosingPushesPlayerOut()
 {
     Level level;
@@ -239,19 +220,16 @@ void tst_physics::gateClosingPushesPlayerOut()
     WorldState world = makeInitialState(level);
     const double dt = 1.0 / 30.0;
 
-    // Учитель на кнопке 'B' (4,1) — ворота открыты
     placeOnFloor(world.teacher, 4.1, 2);
-    // Студент стоит в проёме ворот (колонка 6)
+
     placeOnFloor(world.student, 6.3, 2);
     stepWorld(world, InputState{}, InputState{}, level, dt);
     QVERIFY(world.gateOpen);
 
-    // Учитель уходит с кнопки — ворота закрываются
     placeOnFloor(world.teacher, 2.1, 2);
     stepWorld(world, InputState{}, InputState{}, level, dt);
     QVERIFY(!world.gateOpen);
 
-    // Студент вытолкнут из проёма (ближайшая сторона — вправо) и жив
     QVERIFY2(world.student.x > 6.9 && world.student.x < 7.5,
              qPrintable(QStringLiteral("x=%1").arg(world.student.x)));
     QVERIFY(world.student.alive);

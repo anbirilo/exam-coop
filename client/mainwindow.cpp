@@ -8,14 +8,14 @@
 #include "env.h"
 
 namespace {
-// Названия уровней сессии
+
 QStringList levelNames()
 {
     return { QStringLiteral("Матан"),
              QStringLiteral("Линал"),
              QStringLiteral("Программирование") };
 }
-} // namespace
+}
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
@@ -44,7 +44,6 @@ MainWindow::MainWindow(QWidget* parent)
                 m_gameView->setFocus();
             });
 
-    // Перерисовка только по данным от сервера, без таймера
     connect(m_client, &NetworkClient::stateReceived, this, [this](const ClientSnapshot& snapshot) {
         m_gameView->updateState(snapshot);
         m_hudScoreLabel->setText(QStringLiteral("Зачётки: %1").arg(snapshot.score));
@@ -71,7 +70,7 @@ MainWindow::MainWindow(QWidget* parent)
     });
 
     connect(m_client, &NetworkClient::disconnected, this, [this] {
-        // Осознанный уход в меню не сопровождаем сообщением об ошибке
+
         if (m_leaving || m_stack->currentIndex() == ScreenMenu)
             return;
         m_gameView->clearInput();
@@ -104,8 +103,7 @@ void MainWindow::resizeEvent(QResizeEvent* event)
 
 void MainWindow::updateFonts()
 {
-    // Масштаб интерфейса пропорционален высоте окна (640 — базовая высота),
-    // чтобы на весь экран шрифты и кнопки оставались читаемыми
+
     const qreal scale = qBound<qreal>(1.0, height() / 640.0, 2.6);
     auto scaledFont = [](qreal basePointSize, qreal factor) {
         QFont font;
@@ -165,8 +163,6 @@ QWidget* MainWindow::createMenuScreen()
     m_connectButton = new QPushButton(QStringLiteral("Подключиться"), page);
     m_connectButton->setFixedWidth(260);
 
-    // Адрес сервера в UI не вводится: берём из переменных окружения и показываем
-    // мелким текстом для отладки
     const QString host = envOr("GAME_SERVER_HOST", QStringLiteral("127.0.0.1"));
     const QString port = envOr("GAME_SERVER_PORT", QStringLiteral("45454"));
     m_serverInfoLabel = new QLabel(
@@ -226,7 +222,6 @@ QWidget* MainWindow::createGameScreen()
     layout->setContentsMargins(6, 4, 6, 4);
     layout->setSpacing(2);
 
-    // HUD: название уровня, счёт зачёток, роль игрока, сообщение о прохождении
     auto* hud = new QHBoxLayout();
     m_hudLevelLabel = new QLabel(page);
     QFont hudFont = m_hudLevelLabel->font();

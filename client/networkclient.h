@@ -11,9 +11,6 @@
 #include "protocol.h"
 #include "types.h"
 
-// Сетевой слой клиента БЕЗ GUI: подключение к серверу, буферизация входящих
-// данных, разбор сообщений (чистые функции из protocol.h) и рассылка
-// типизированных сигналов для интерфейса.
 class NetworkClient : public QObject {
     Q_OBJECT
 
@@ -21,13 +18,10 @@ public:
     explicit NetworkClient(QObject* parent = nullptr);
     ~NetworkClient() override;
 
-    // Читает GAME_SERVER_HOST и GAME_SERVER_PORT через envOr и подключается
     void connectToServer(const QString& name);
 
-    // Явные адрес и порт (для тестов и особых случаев)
     void connectToHost(const QString& host, quint16 port, const QString& name);
 
-    // Отправляет input ТОЛЬКО при изменении состояния ввода (не на каждый кадр)
     void sendInput(const InputState& input);
 
     void sendRestart();
@@ -60,14 +54,14 @@ private:
     void failConnection(const QString& text);
 
     QTcpSocket* m_socket = nullptr;
-    QTimer* m_connectTimeout = nullptr; // 5 секунд на подключение
+    QTimer* m_connectTimeout = nullptr;
 
     QByteArray m_buffer;
     QString m_name;
     QString m_host;
     quint16 m_port = 0;
-    bool m_connecting = false;          // ждём установления соединения
-    InputState m_lastSentInput;         // для дедупликации input
+    bool m_connecting = false;
+    InputState m_lastSentInput;
 };
 
-#endif // CLIENT_NETWORKCLIENT_H
+#endif

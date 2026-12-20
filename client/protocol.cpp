@@ -8,7 +8,6 @@ ServerMessage parseServerMessage(const QByteArray& line)
 {
     ServerMessage result;
 
-    // Битый JSON: возвращаем Unknown, не падаем
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(line, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject())
@@ -70,7 +69,6 @@ ServerMessage parseServerMessage(const QByteArray& line)
         result.reason = object.value(QStringLiteral("reason")).toString();
     }
 
-    // Неизвестный type остаётся Unknown — вызывающий его игнорирует
     return result;
 }
 

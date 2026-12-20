@@ -9,9 +9,6 @@
 
 namespace {
 
-// У GUI-клиента нет консоли: без обработчика предупреждения Qt на Windows
-// уходят в OutputDebugString и их не видно. Дублируем их в файл рядом с
-// данными приложения (и в stderr при запуске из терминала).
 void fileMessageHandler(QtMsgType type, const QMessageLogContext& context,
                         const QString& message)
 {
@@ -36,11 +33,11 @@ void fileMessageHandler(QtMsgType type, const QMessageLogContext& context,
     std::fflush(stderr);
 }
 
-} // namespace
+}
 
 int main(int argc, char* argv[])
 {
-    // Клиент — GUI-приложение на Qt Widgets
+
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("exam_client"));
     QCoreApplication::setOrganizationName(QStringLiteral("ExamCoop"));

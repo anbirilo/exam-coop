@@ -2,7 +2,6 @@
 
 #include "env.h"
 
-// Тесты чтения переменных окружения (Промпт 6, п.4)
 class tst_env : public QObject {
     Q_OBJECT
 
@@ -30,7 +29,7 @@ void tst_env::returnsDefaultWhenUnset()
 
 void tst_env::cleanup()
 {
-    // Не оставляем переменную между тестами
+
     qunsetenv(testVar());
 }
 

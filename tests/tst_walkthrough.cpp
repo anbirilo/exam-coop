@@ -5,9 +5,6 @@
 #include "level.h"
 #include "physics.h"
 
-// Интеграционный тест проходимости (Промпт 6, п.6): уровень 1 проходится
-// скриптованным вводом без сети. Если проходимость нарушена, тест падает —
-// подгонять ввод под сломанную геометрию нельзя.
 class tst_walkthrough : public QObject {
     Q_OBJECT
 
@@ -26,11 +23,6 @@ void tst_walkthrough::level1CompletedByScriptedInput()
     WorldState world = makeInitialState(level);
     const double dt = 1.0 / 30.0;
 
-    // Скрипт ввода:
-    //  - преподаватель идёт влево к выходу T (кофе для него безопасен),
-    //    по пути прыгает на колонках 11 и 4, чтобы собрать зачётки;
-    //    в полёте горизонталь не задаём, чтобы не перелететь выход;
-    //  - студент идёт вправо к выходу S (энергетик для него безопасен).
     bool jumpedCredit11 = false;
     bool jumpedCredit4 = false;
     int ticks = 0;
@@ -49,7 +41,7 @@ void tst_walkthrough::level1CompletedByScriptedInput()
                     jumpedCredit4 = true;
                 }
             }
-            // в воздухе: ввод не меняется, прыжок не дублируется
+
         }
         if (!world.student.atExit)
             studentInput.right = true;
@@ -59,7 +51,7 @@ void tst_walkthrough::level1CompletedByScriptedInput()
 
     QVERIFY2(isLevelComplete(world),
              "уровень 1 должен быть пройден скриптованным вводом за 600 тиков");
-    QCOMPARE(world.score, 2); // обе зачётки уровня собраны прыжками
+    QCOMPARE(world.score, 2);
     QVERIFY(world.teacher.alive);
     QVERIFY(world.student.alive);
     QVERIFY2(ticks < 600, qPrintable(QStringLiteral("пройдено за %1 тиков").arg(ticks)));

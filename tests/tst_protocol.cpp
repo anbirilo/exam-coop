@@ -4,7 +4,6 @@
 
 #include "protocol.h"
 
-// Тесты чистых функций протокола (Промпт 6, п.3)
 class tst_protocol : public QObject {
     Q_OBJECT
 

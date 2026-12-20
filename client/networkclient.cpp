@@ -5,9 +5,9 @@
 #include "env.h"
 
 namespace {
-// Время на установление соединения (по контракту — 5 секунд)
+
 constexpr int kConnectTimeoutMs = 5000;
-} // namespace
+}
 
 NetworkClient::NetworkClient(QObject* parent)
     : QObject(parent)
@@ -33,7 +33,7 @@ NetworkClient::~NetworkClient() = default;
 
 void NetworkClient::connectToServer(const QString& name)
 {
-    // Адрес сервера берём из окружения (сетевой контракт), в UI он не вводится
+
     const QString host = envOr("GAME_SERVER_HOST", QStringLiteral("127.0.0.1"));
     const quint16 port = static_cast<quint16>(
         envOr("GAME_SERVER_PORT", QStringLiteral("45454")).toInt());
@@ -57,7 +57,7 @@ void NetworkClient::connectToHost(const QString& host, quint16 port, const QStri
 
 void NetworkClient::sendInput(const InputState& input)
 {
-    // Отправляем только при изменении состояния ввода
+
     if (m_lastSentInput.left == input.left && m_lastSentInput.right == input.right
         && m_lastSentInput.jump == input.jump) {
         return;
@@ -101,7 +101,7 @@ void NetworkClient::onConnected()
 {
     m_connecting = false;
     m_connectTimeout->stop();
-    // Сразу представляемся: сервер назначит роль по порядку подключения
+
     sendJson(makeHelloMessage(m_name));
 }
 
@@ -109,7 +109,6 @@ void NetworkClient::onReadyRead()
 {
     m_buffer.append(m_socket->readAll());
 
-    // Одно сообщение на строку, разделитель '\n'
     int newline = 0;
     while ((newline = m_buffer.indexOf('\n')) >= 0) {
         const QByteArray line = m_buffer.left(newline);
@@ -141,7 +140,7 @@ void NetworkClient::handleLine(const QByteArray& line)
         emit gameOver(message.reason);
         break;
     case ServerMessageType::Unknown:
-        // Битый JSON или неизвестный тип игнорируем без падения
+
         break;
     }
 }
@@ -149,7 +148,7 @@ void NetworkClient::handleLine(const QByteArray& line)
 void NetworkClient::onSocketError(QAbstractSocket::SocketError error)
 {
     Q_UNUSED(error);
-    // Ошибки фазы подключения сообщаем понятным текстом
+
     if (!m_connecting)
         return;
     failConnection(QStringLiteral("Не удалось подключиться к %1:%2")

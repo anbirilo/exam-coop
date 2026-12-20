@@ -8,8 +8,6 @@
 
 Q_DECLARE_METATYPE(Role)
 
-// Тесты логики комнаты сервера без сокетов (Промпт 6, п.5).
-// Комната сообщает исходящие сообщения сигналом outgoing — ловим их QSignalSpy.
 class tst_roomlogic : public QObject {
     Q_OBJECT
 
@@ -34,7 +32,6 @@ private:
                             { QStringLiteral("jump"), jump } };
     }
 
-    // Ищет в шпионе сообщение заданного типа для заданной роли
     static bool hasMessage(const QSignalSpy& spy, Role target, const QString& type)
     {
         for (const QList<QVariant>& call : spy) {
@@ -73,7 +70,7 @@ private:
 void tst_roomlogic::rolesAssignedByJoinOrder()
 {
     GameRoom room;
-    // Первый подключившийся — Teacher, второй — Student, третий получает отказ
+
     QCOMPARE(room.join(QStringLiteral("Anna")), GameRoom::JoinResult::JoinedTeacher);
     QCOMPARE(room.join(QStringLiteral("Boris")), GameRoom::JoinResult::JoinedStudent);
     QCOMPARE(room.join(QStringLiteral("Cheater")), GameRoom::JoinResult::RoomFull);
@@ -89,20 +86,18 @@ void tst_roomlogic::helloFlowSendsLobbyWelcomeLevel()
 
     QCOMPARE(room.join(QStringLiteral("Anna")), GameRoom::JoinResult::JoinedTeacher);
     room.handleMessage(Role::Teacher, helloMessage(QStringLiteral("Anna")));
-    // Пока один игрок: рассылается lobby
+
     QVERIFY(hasMessage(spy, Role::Teacher, QStringLiteral("lobby")));
 
     QCOMPARE(room.join(QStringLiteral("Boris")), GameRoom::JoinResult::JoinedStudent);
     room.handleMessage(Role::Student, helloMessage(QStringLiteral("Boris")));
 
-    // Оба на месте: welcome каждому со своей ролью и запуск уровня 0
     QVERIFY(hasMessage(spy, Role::Teacher, QStringLiteral("welcome")));
     QVERIFY(hasMessage(spy, Role::Student, QStringLiteral("welcome")));
     QVERIFY(hasMessage(spy, Role::Teacher, QStringLiteral("level")));
     QVERIFY(hasMessage(spy, Role::Student, QStringLiteral("level")));
     QCOMPARE(room.phase(), GameRoom::Phase::Playing);
 
-    // Проверим содержимое welcome и level, отправленных учителю
     for (const QList<QVariant>& call : spy) {
         if (call.at(0).value<Role>() != Role::Teacher)
             continue;
@@ -125,14 +120,12 @@ void tst_roomlogic::unknownAndEarlyMessagesIgnored()
     QSignalSpy spy(&room, &GameRoom::outgoing);
     QVERIFY(spy.isValid());
 
-    // Ввод до hello и до старта игры игнорируется без падений
     room.handleMessage(Role::Teacher, inputMessage(true, false, false));
     QCOMPARE(room.phase(), GameRoom::Phase::Lobby);
 
-    // Неизвестный тип игнорируется
     room.handleMessage(Role::Teacher,
                        QJsonObject{ { QStringLiteral("type"), QStringLiteral("zzz") } });
-    room.tick(); // тик без уровня ничего не делает
+    room.tick();
 
     QVERIFY(!hasMessage(spy, Role::Teacher, QStringLiteral("welcome")));
     QVERIFY(!hasMessage(spy, Role::Teacher, QStringLiteral("level")));
@@ -155,7 +148,7 @@ void tst_roomlogic::restartReloadsLevel()
     room.handleMessage(Role::Teacher, QJsonObject{ { QStringLiteral("type"),
                                                     QStringLiteral("restart") } });
     const int levelsAfter = countMessages(spy, Role::Teacher, QStringLiteral("level"));
-    QCOMPARE(levelsAfter, levelsBefore + 1); // уровень перезагружен и разослан заново
+    QCOMPARE(levelsAfter, levelsBefore + 1);
     QVERIFY(room.phase() == GameRoom::Phase::Playing);
     QCOMPARE(room.levelIndex(), 0);
 }

@@ -17,8 +17,8 @@ GameServer::GameServer(QObject* parent)
     , m_tickTimer(new QTimer(this))
     , m_nextLevelTimer(new QTimer(this))
 {
-    m_tickTimer->setInterval(33); // ~30 Гц
-    m_tickTimer->setTimerType(Qt::PreciseTimer); // точность интервала на Windows
+    m_tickTimer->setInterval(33);
+    m_tickTimer->setTimerType(Qt::PreciseTimer);
     m_nextLevelTimer->setSingleShot(true);
     m_nextLevelTimer->setInterval(2000);
 
@@ -26,13 +26,12 @@ GameServer::GameServer(QObject* parent)
     connect(m_tickTimer, &QTimer::timeout, this, &GameServer::onTick);
     connect(m_nextLevelTimer, &QTimer::timeout, this, &GameServer::onNextLevelTimeout);
 
-    // Комната просит доставить сообщение — сетевой слой находит сокет по роли
     connect(m_room, &GameRoom::outgoing, this, &GameServer::onRoomOutgoing);
     connect(m_room, &GameRoom::gameStarted, this, &GameServer::onGameStarted);
     connect(m_room, &GameRoom::levelCompleted, this, [this](int) {
         m_nextLevelTimer->start();
     });
-    // Рестарт отменяет отложенный переход на следующий уровень
+
     connect(m_room, &GameRoom::restartRequested, this, [this] {
         m_nextLevelTimer->stop();
     });
@@ -41,7 +40,7 @@ GameServer::GameServer(QObject* parent)
 
 bool GameServer::start(quint16 port)
 {
-    // Уровни лежат рядом с exe (путь собирается QDir'ом — кроссплатформенно)
+
     m_room->setLevelsDir(
         QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("levels")));
 
@@ -55,7 +54,6 @@ bool GameServer::start(quint16 port)
                          .arg(port)
                          .arg(m_room->levelsDir()));
 
-    // Подсказка для демонстрации из разных сетей: какие адреса указать клиентам
     const QList<QHostAddress> addresses = QNetworkInterface::allAddresses();
     for (const QHostAddress& address : addresses) {
         if (address.protocol() == QAbstractSocket::IPv4Protocol && !address.isLoopback())
@@ -69,7 +67,7 @@ bool GameServer::start(quint16 port)
 void GameServer::onNewConnection()
 {
     while (QTcpSocket* socket = m_server->nextPendingConnection()) {
-        // Максимум 2 клиента: третий получает отказ и закрытие
+
         if (m_buffers.size() >= 2) {
             QJsonObject message;
             message[QStringLiteral("type")] = QStringLiteral("gameOver");
@@ -84,7 +82,7 @@ void GameServer::onNewConnection()
         m_buffers.insert(socket, QByteArray());
         connect(socket, &QTcpSocket::readyRead, this, [this, socket] { onReadyRead(socket); });
         connect(socket, &QTcpSocket::disconnected, this, [this, socket] { onSocketDisconnected(socket); });
-        // Не держим закрытые сокеты в памяти
+
         connect(socket, &QTcpSocket::disconnected, socket, &QTcpSocket::deleteLater);
         serverlog::write(QStringLiteral("client connected"));
     }
@@ -95,13 +93,12 @@ void GameServer::onReadyRead(QTcpSocket* socket)
     QByteArray& buffer = m_buffers[socket];
     buffer.append(socket->readAll());
 
-    // Одно сообщение JSON на строку, разделитель '\n'
     int newline = 0;
     while ((newline = buffer.indexOf('\n')) >= 0) {
         const QByteArray line = buffer.left(newline);
         buffer.remove(0, newline + 1);
         processLine(socket, line);
-        // Обработка строки могла закрыть соединение
+
         if (!m_buffers.contains(socket))
             return;
     }
@@ -112,7 +109,6 @@ void GameServer::processLine(QTcpSocket* socket, const QByteArray& line)
     if (line.trimmed().isEmpty())
         return;
 
-    // Битый JSON игнорируем с логом: сервер не должен падать
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(line, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
@@ -122,7 +118,6 @@ void GameServer::processLine(QTcpSocket* socket, const QByteArray& line)
     }
     const QJsonObject message = document.object();
 
-    // hello: назначаем роль по порядку подключения
     if (message.value(QStringLiteral("type")).toString() == QStringLiteral("hello")) {
         if (m_roles.contains(socket)) {
             serverlog::write(QStringLiteral("duplicate hello ignored"));
@@ -148,7 +143,6 @@ void GameServer::processLine(QTcpSocket* socket, const QByteArray& line)
         return;
     }
 
-    // Остальные сообщения принимаем только от поприветствовавших клиентов
     const auto it = m_roles.constFind(socket);
     if (it == m_roles.constEnd()) {
         serverlog::write(QStringLiteral("message before hello ignored"));
@@ -210,8 +204,6 @@ void GameServer::onSocketDisconnected(QTcpSocket* socket)
     m_roles.remove(socket);
     serverlog::write(QStringLiteral("player disconnected"));
 
-    // Отключение любого клиента: останавливаем таймеры,
-    // второй игрок получает gameOver, комната сбрасывается в Lobby
     stopTimers();
     m_room->playerLeft(role);
 }

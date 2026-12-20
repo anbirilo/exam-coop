@@ -6,8 +6,6 @@
 
 #include <cstdio>
 
-// Логи сервера: контракт требует вывод в stdout с метками времени
-// (qInfo/qDebug по умолчанию уходят в stderr, поэтому пишем в stdout напрямую).
 namespace serverlog {
 
 inline void write(const QString& text)
@@ -19,6 +17,6 @@ inline void write(const QString& text)
     std::fflush(stdout);
 }
 
-} // namespace serverlog
+}
 
-#endif // SERVER_LOGGING_H
+#endif

@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Генератор пиксельных спрайтов для «Сессия вдвоём» (Промпт 5b).
-
-Рисует спрайты 16x16 попиксельно из символьных массивов и сохраняет PNG
-в client/assets/. Скрипт идемпотентный: повторный запуск перезаписывает те же
-файлы. Готовые PNG коммитятся в репозиторий, поэтому сборке Python не нужен.
-
-Запуск:  python tools/gen_sprites.py
-Зависимости: Pillow (pip install pillow)
-"""
 
 from __future__ import annotations
 
@@ -15,15 +6,9 @@ import os
 
 from PIL import Image
 
-CELL = 16  # размер спрайта в пикселях
+CELL = 16
 
-# Текущая папка tools/, ассеты — в ../client/assets
 OUT_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "client", "assets"))
-
-# ---------------------------------------------------------------------------
-# Палитры: символ -> RGB. '.' означает прозрачный пиксель. У каждого спрайта
-# не больше 12 цветов.
-# ---------------------------------------------------------------------------
 
 PALETTES: dict[str, dict[str, tuple[int, int, int]]] = {
     "tile_wall": {
@@ -107,7 +92,6 @@ PALETTES: dict[str, dict[str, tuple[int, int, int]]] = {
     },
 }
 
-# Кадры анимации повторяют палитру соответствующего персонажа
 PALETTES["teacher_walk1"] = PALETTES["teacher_idle"]
 PALETTES["teacher_walk2"] = PALETTES["teacher_idle"]
 PALETTES["teacher_jump"] = PALETTES["teacher_idle"]
@@ -115,13 +99,8 @@ PALETTES["student_walk1"] = PALETTES["student_idle"]
 PALETTES["student_walk2"] = PALETTES["student_idle"]
 PALETTES["student_jump"] = PALETTES["student_idle"]
 
-# ---------------------------------------------------------------------------
-# Спрайты: 16 строк по 16 символов. '.' — прозрачный пиксель. Персонажи
-# нарисованы лицом вправо; при движении влево клиент зеркалирует кадр.
-# ---------------------------------------------------------------------------
-
 SPRITES: dict[str, list[str]] = {
-    # Стена: кирпичная кладка со смещением рядов
+
     "tile_wall": [
         "AAAAAAAAMAAAAAAA",
         "BBBBBBBMBBBBBBBM",
@@ -140,7 +119,7 @@ SPRITES: dict[str, list[str]] = {
         "DDDDMDDDDDDDDMDD",
         "MMMMMMMMMMMMMMMM",
     ],
-    # Лужа кофе
+
     "tile_coffee": [
         "................",
         "................",
@@ -159,7 +138,7 @@ SPRITES: dict[str, list[str]] = {
         "...mmCCCCCCmm...",
         ".....mmmmmm.....",
     ],
-    # Банка энергетика
+
     "tile_energy": [
         "................",
         "................",
@@ -178,7 +157,7 @@ SPRITES: dict[str, list[str]] = {
         "....kkkkkkkk....",
         "................",
     ],
-    # Дедлайн: красный лист-календарь с черепом
+
     "tile_deadline": [
         "...O........O...",
         "..OO........OO..",
@@ -197,7 +176,7 @@ SPRITES: dict[str, list[str]] = {
         "................",
         "................",
     ],
-    # Выход преподавателя: синяя дверь с табличкой и ручкой
+
     "tile_exit_teacher": [
         "................",
         ".kkkkkkkkkkkkkk.",
@@ -216,7 +195,7 @@ SPRITES: dict[str, list[str]] = {
         ".kkkkkkkkkkkkkk.",
         "................",
     ],
-    # Выход студента: фиолетовая дверь с рюкзаком на табличке
+
     "tile_exit_student": [
         "................",
         ".kkkkkkkkkkkkkk.",
@@ -235,7 +214,7 @@ SPRITES: dict[str, list[str]] = {
         ".kkkkkkkkkkkkkk.",
         "................",
     ],
-    # Кнопка ворот
+
     "tile_button": [
         "................",
         "................",
@@ -254,7 +233,7 @@ SPRITES: dict[str, list[str]] = {
         "....kkkkkkkk....",
         "................",
     ],
-    # Ворота закрыты: решётка
+
     "tile_gate_closed": [
         "..YYYYYYYYYYYY..",
         "..yyyyyyyyyyyy..",
@@ -273,7 +252,7 @@ SPRITES: dict[str, list[str]] = {
         "..YYYYYYYYYYYY..",
         "..yyyyyyyyyyyy..",
     ],
-    # Ворота открыты: только боковые направляющие
+
     "tile_gate_open": [
         "YY............YY",
         "YY............YY",
@@ -292,7 +271,7 @@ SPRITES: dict[str, list[str]] = {
         "YY............YY",
         "YY............YY",
     ],
-    # Зачётка: золотой круг с лентой
+
     "item_credit": [
         "................",
         "................",
@@ -311,7 +290,7 @@ SPRITES: dict[str, list[str]] = {
         ".....kRRk.......",
         "................",
     ],
-    # Преподаватель: очки, пиджак, галстук
+
     "teacher_idle": [
         "................",
         "......DDDDD.....",
@@ -384,7 +363,7 @@ SPRITES: dict[str, list[str]] = {
         "....PP..PP......",
         "...SSS..SSS.....",
     ],
-    # Студент: толстовка с капюшоном, лямка рюкзака
+
     "student_idle": [
         "................",
         "......DDDDD.....",
@@ -459,7 +438,6 @@ SPRITES: dict[str, list[str]] = {
     ],
 }
 
-
 def validate() -> None:
     for name, palette in PALETTES.items():
         assert len(palette) <= 12, f"{name}: палитра больше 12 цветов ({len(palette)})"
@@ -469,7 +447,6 @@ def validate() -> None:
             assert len(row) == CELL, f"{name}: строка {i} имеет длину {len(row)}"
             for ch in row:
                 assert ch == "." or ch in PALETTES[name], f"{name}: неизвестный символ '{ch}'"
-
 
 def render(name: str) -> Image.Image:
     palette = PALETTES[name]
@@ -483,9 +460,8 @@ def render(name: str) -> Image.Image:
             pixels[x, y] = (r, g, b, 255)
     return image
 
-
 def contact_sheet(images: dict[str, Image.Image], scale: int = 6) -> Image.Image:
-    """Лист всех спрайтов для быстрой визуальной проверки."""
+
     cols = 6
     rows = (len(images) + cols - 1) // cols
     cell = CELL * scale
@@ -497,7 +473,6 @@ def contact_sheet(images: dict[str, Image.Image], scale: int = 6) -> Image.Image
         sheet.paste(big, (x, y))
     return sheet
 
-
 def main() -> None:
     validate()
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -508,7 +483,6 @@ def main() -> None:
         images[name] = image
     contact_sheet(images).save(os.path.join(OUT_DIR, "_contact.png"))
     print(f"OK: {len(SPRITES)} спрайтов записаны в {OUT_DIR}")
-
 
 if __name__ == "__main__":
     main()

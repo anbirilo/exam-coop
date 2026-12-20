@@ -10,7 +10,6 @@
 
 namespace {
 
-// Запасные цвета (если спрайт не загрузился) — как было до Промпта 5b
 QColor tileColor(QChar tile)
 {
     if (tile == QLatin1Char('#'))
@@ -40,12 +39,11 @@ bool tileNeedsGlyph(QChar tile)
         || tile == QLatin1Char('S');
 }
 
-// Смена кадра ходьбы примерно каждые 150 мс (тик сервера ~33 мс)
 constexpr int kWalkFrameTicks = 4;
-// Порог разницы координат, считаем игрока движущимся
+
 constexpr double kMoveEps = 0.02;
 
-} // namespace
+}
 
 GameView::GameView(NetworkClient* client, QWidget* parent)
     : QWidget(parent)
@@ -57,8 +55,7 @@ GameView::GameView(NetworkClient* client, QWidget* parent)
 
 void GameView::loadSprites()
 {
-    // Спрайты генерируются скриптом tools/gen_sprites.py и лежат в ресурсах.
-    // Если ресурса нет — работаем на запасных прямоугольниках, не падаем.
+
     static const char* names[] = {
         "tile_wall", "tile_coffee", "tile_energy", "tile_deadline",
         "tile_exit_teacher", "tile_exit_student", "tile_button",
@@ -79,7 +76,7 @@ void GameView::loadSprites()
         qWarning() << "GameView: спрайт не найден, используется запасной прямоугольник:"
                    << path;
     }
-    // Портрет из фото заменяет нарисованные кадры преподавателя
+
     m_teacherPhoto = m_sprites.contains(QStringLiteral("teacher_photo"));
 }
 
@@ -100,8 +97,6 @@ void GameView::updateState(const ClientSnapshot& snapshot)
     m_snapshot = snapshot;
     m_hasSnapshot = true;
 
-    // Кадр анимации выбирается только на клиенте: по разнице координат
-    // между двумя снапшотами
     auto animate = [&](const PlayerState& player, QPointF& prev, bool& havePrev,
                        bool& facingLeft, const QString& base) {
         SpriteFrame frame;
@@ -129,8 +124,7 @@ void GameView::updateState(const ClientSnapshot& snapshot)
 
     m_teacherFrame = animate(m_snapshot.teacher, m_prevTeacher, m_havePrevTeacher,
                              m_teacherFacingLeft, QStringLiteral("teacher"));
-    // Портрет преподавателя из фото заменяет нарисованные кадры,
-    // зеркалирование при движении влево сохраняется
+
     if (m_teacherPhoto)
         m_teacherFrame.key = QStringLiteral("teacher_photo");
     m_studentFrame = animate(m_snapshot.student, m_prevStudent, m_havePrevStudent,
@@ -155,12 +149,12 @@ void GameView::applyKeys()
     input.left = m_keyLeft;
     input.right = m_keyRight;
     input.jump = m_keyJump;
-    m_client->sendInput(input); // сам клиент шлёт только при изменении ввода
+    m_client->sendInput(input);
 }
 
 void GameView::keyPressEvent(QKeyEvent* event)
 {
-    // Автоповтор клавиатуры не должен сбивать состояние ввода
+
     if (!event->isAutoRepeat()) {
         switch (event->key()) {
         case Qt::Key_Left:
@@ -242,7 +236,6 @@ QString GameView::spriteKeyForTile(QChar tile) const
     return QString();
 }
 
-// Рисует спрайт в прямоугольник; false — спрайта нет, нужен запасной вариант
 bool GameView::drawSprite(QPainter& painter, const QString& key,
                           const QRectF& rect, bool mirror) const
 {
@@ -270,19 +263,18 @@ void GameView::drawPlayer(QPainter& painter, const PlayerState& player,
                           const QString& label, const QColor& color,
                           const SpriteFrame& frame) const
 {
-    // Координаты игрока — в тайлах, (x, y) — левый верхний угол тела
+
     if (!player.alive)
         return;
     const QRectF body(offsetX + player.x * tile, offsetY + player.y * tile,
                       0.8 * tile, 0.9 * tile);
     if (!drawSprite(painter, frame.key, body, frame.mirror)) {
-        // Запасной вариант: цветной прямоугольник
+
         painter.setBrush(color);
         painter.setPen(QColor(20, 20, 20));
         painter.drawRoundedRect(body, tile * 0.15, tile * 0.15);
     }
 
-    // Подпись роли над игроком
     QFont font = painter.font();
     font.setPixelSize(qMax(9, tile / 2));
     painter.setFont(font);
@@ -296,10 +288,9 @@ void GameView::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event);
     QPainter painter(this);
-    // Пиксели должны оставаться чёткими при масштабировании
+
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
 
-    // Фон: градиент аудитории + парты (рисуются программно, без файлов)
     QLinearGradient gradient(rect().topLeft(), rect().bottomLeft());
     gradient.setColorAt(0.0, QColor(40, 42, 62));
     gradient.setColorAt(1.0, QColor(22, 23, 34));
@@ -308,36 +299,33 @@ void GameView::paintEvent(QPaintEvent* event)
     painter.setBrush(QColor(52, 54, 76));
     for (int y = rect().top() + 12; y < rect().height() - 12; y += 36) {
         for (int x = rect().left() + 8; x < rect().width() - 16; x += 44) {
-            painter.drawRect(x, y, 26, 10);        // парта
-            painter.drawRect(x + 11, y + 10, 4, 8); // ножка
+            painter.drawRect(x, y, 26, 10);
+            painter.drawRect(x + 11, y + 10, 4, 8);
         }
     }
 
     if (!m_hasLevel || m_cols <= 0)
         return;
 
-    // Размер тайла масштабируется под размер окна
     const int tile = qMin(width() / m_cols, height() / static_cast<int>(m_rows.size()));
     if (tile < 2)
         return;
     const int offsetX = (width() - tile * m_cols) / 2;
     const int offsetY = (height() - tile * static_cast<int>(m_rows.size())) / 2;
 
-    // Тайлы уровня
     for (int r = 0; r < m_rows.size(); ++r) {
         const QString& row = m_rows.at(r);
         for (int c = 0; c < row.size(); ++c) {
             const QChar tileChar = row.at(c);
             if (tileChar == QLatin1Char('.') || tileChar == QLatin1Char('t')
                 || tileChar == QLatin1Char('s')) {
-                continue; // пустые клетки и спавны не рисуем
+                continue;
             }
             const QRect cell(offsetX + c * tile, offsetY + r * tile, tile, tile);
             const QString spriteKey = spriteKeyForTile(tileChar);
             if (drawSprite(painter, spriteKey, cell, false))
                 continue;
 
-            // Запасной вариант: цветной прямоугольник
             const QColor color = tileColor(tileChar);
             if (tileChar == QLatin1Char('*')) {
                 painter.setBrush(QColor(240, 200, 60));
@@ -363,7 +351,6 @@ void GameView::paintEvent(QPaintEvent* event)
         }
     }
 
-    // Игроки по данным сервера
     if (!m_hasSnapshot)
         return;
     drawPlayer(painter, m_snapshot.teacher, tile, offsetX, offsetY,

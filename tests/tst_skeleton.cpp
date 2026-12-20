@@ -2,8 +2,6 @@
 
 #include "gamecore.h"
 
-// Smoke-тест каркаса: библиотека gamecore собирается как динамическая
-// и её экспортируемая функция видна извне (проверка линковки).
 class tst_skeleton : public QObject
 {
     Q_OBJECT

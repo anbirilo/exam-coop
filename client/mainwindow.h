@@ -11,10 +11,6 @@
 #include "networkclient.h"
 #include "types.h"
 
-// Главное окно клиента: четыре экрана (меню, ожидание, игра, итог),
-// все данные игры приходят от сервера через NetworkClient.
-// Шрифты и размеры элементов масштабируются под высоту окна,
-// поэтому на весь экран интерфейс остаётся читаемым.
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -25,7 +21,7 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
-    // Экраны QStackedWidget
+
     enum Screen { ScreenMenu = 0, ScreenWaiting = 1, ScreenGame = 2, ScreenResult = 3 };
 
     void buildUi();
@@ -54,7 +50,7 @@ private:
     QPushButton* m_menuButton = nullptr;
 
     Role m_myRole = Role::Teacher;
-    bool m_leaving = false; // осознанный уход в меню: без сообщений о потере связи
+    bool m_leaving = false;
 };
 
-#endif // CLIENT_MAINWINDOW_H
+#endif

@@ -4,7 +4,6 @@
 
 #include "level.h"
 
-// Тесты загрузки и валидации уровней (Промпт 6, п.1)
 class tst_level : public QObject {
     Q_OBJECT
 
@@ -16,7 +15,7 @@ private slots:
     void allLevelFilesAreValid();
 
 private:
-    // Валидный уровень 7x6 со спавнами, выходами и зачёткой
+
     static QStringList validRows()
     {
         return { QStringLiteral("#######"),
@@ -49,7 +48,7 @@ void tst_level::loadsValidLevel()
 void tst_level::rejectsMissingTeacherSpawn()
 {
     QStringList rows = validRows();
-    rows[1] = QStringLiteral("#.....#"); // убираем 't'
+    rows[1] = QStringLiteral("#.....#");
     Level level;
     QString error;
     const bool ok = Level::loadFromRows(rows, level, &error);
@@ -72,7 +71,7 @@ void tst_level::tileAtOutsideIsWall()
     Level level;
     QString error;
     QVERIFY(Level::loadFromRows(validRows(), level, &error));
-    // Всё за границами считается стеной
+
     QCOMPARE(level.tileAt(-1, 0), QChar('#'));
     QCOMPARE(level.tileAt(0, -1), QChar('#'));
     QCOMPARE(level.tileAt(level.width(), 0), QChar('#'));
@@ -82,7 +81,7 @@ void tst_level::tileAtOutsideIsWall()
 
 void tst_level::allLevelFilesAreValid()
 {
-    // Все уровни сессии лежат рядом с бинарниками (build/bin/levels)
+
     const QString dir = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("levels"));
     for (int i = 1; i <= 3; ++i) {
         Level level;
